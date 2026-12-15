@@ -2,7 +2,7 @@
 
 [Scenario planner](docs/SCENARIOS.md) · [Website backlog](docs/SCENARIO_BACKLOG.md)
 
-Choose **Plan a scenario** from the map, set the route scope and click **Run optimization**. Calculations stay in the browser. Save the JSON to recreate a proposal and download the CSV for stop-level results.
+Choose **Plan a scenario** from the map, set the route scope and click **Run optimization**. Compare the result with existing service and Sherman defaults on the proposal map. Select a marker to review or edit a stop. Calculations stay in the browser. Save the JSON to recreate a proposal and download the CSV for stop-level results.
 
 This project screens CTA weekday routes, runs Jordan Sherman's Route 50 Damen analysis and adds the results to Nik Hunder's CTA Bus Stop Reduction Leaflet map. It uses CTA stop/pick data for calendar year 2025, averaged over weekdays. It is a planning study. CTA has not endorsed these recommendations.
 
@@ -22,6 +22,10 @@ For local routes, **one member within 693 ft** of a surviving same-direction nei
 
 See [Methodology](docs/METHODOLOGY.md) for directional comparisons, protection rules, original gap exceptions and scoring. [Network notes](docs/NETWORK.md) explain the map colors, popup reasons and examples at Potomac and Foster.
 
+Original barrier thresholds are configurable independently of spacing caps. Only gaps in the original network can qualify. See [barrier rules](docs/METHODOLOGY.md#original-barrier-gaps).
+
+[GTFS archive and express service](docs/GTFS_ARCHIVE.md) explains the two local feed snapshots, route schedules and express endpoint protection.
+
 ## Results by version
 
 | Default run | Route 50 removals out of 171 | Network route-direction removals | Stop IDs losing all service |
@@ -30,6 +34,7 @@ See [Methodology](docs/METHODOLOGY.md) for directional comparisons, protection r
 | Revised neighbor test | 61 | 4,223 | 3,201 |
 | Revised neighbor test and grouped trigger | 63 | 4,334 | 3,283 |
 | Rail name and station proximity protections | 63 | 4,265 | 3,269 |
+| Express endpoints and original gap ceiling | 63 | 4,197 | 3,201 |
 
 The [rail update](docs/RAIL.md) kept all 5,047 existing protections and added 257, bringing the total to 5,304 protected route-direction records. See [decision and reason changes](docs/rail_changes.csv). Shared stops can appear yellow when a different route removes service. See the [route comparison](docs/group_trigger/routes.csv) and [203 changed decisions](docs/group_trigger/changed_stops.csv) for the grouped trigger's effect.
 
@@ -67,7 +72,7 @@ Open [the map](http://localhost:8000). The package includes the default results 
 | `python run_project.py --route 49` | Optimize another route in the ridership data |
 | `python run_project.py --all-routes` | Optimize the entire weekday input with four workers and rebuild the network map |
 | `python run_project.py --all-routes --stage map` | Rebuild from the existing routeall.xlsx without repeating optimization |
-| `python run_project.py --stage gtfs --route 49 --feed /path/to/feed` | Filter a separate extracted GTFS feed into data/gtfs/filtered_49 |
+| `python run_project.py --stage gtfs --route 49` | Filter the pinned CTA archive into data/gtfs/filtered_49 |
 | `python run_project.py --no-cta` | Compare Original with New Consolidation only |
 | `python run_project.py --scope scheduled` | Use scheduled inventory for distributional outputs only |
 

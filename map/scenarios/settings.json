@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "algorithm": "sherman-rail-1",
+  "algorithm": "sherman-express-3",
   "dataset": "cta-weekday-2025-rail-2026-v1",
   "fields": {
     "local-min": {
@@ -29,6 +29,22 @@
     },
     "rapid-max": {
       "label": "Express maximum gap",
+      "unit": "ft",
+      "default": 1760,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "local-barrier-ft": {
+      "label": "Local existing gap threshold",
+      "unit": "ft",
+      "default": 1500,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "rapid-barrier-ft": {
+      "label": "Express existing gap threshold",
       "unit": "ft",
       "default": 1760,
       "min": 1,
@@ -114,6 +130,33 @@
       "min": 0,
       "max": 1000,
       "group": "Connections"
+    },
+    "barrier-max-ft": {
+      "label": "Maximum eligible barrier gap",
+      "unit": "ft",
+      "default": 5280,
+      "min": 0,
+      "max": 52800,
+      "group": "Spacing",
+      "toggle": false
+    },
+    "protect-express": {
+      "label": "Protect express endpoints",
+      "unit": "",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "group": "Spacing",
+      "toggle": true
+    },
+    "express-barriers": {
+      "label": "Allow express barrier exceptions",
+      "unit": "",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "group": "Spacing",
+      "toggle": true
     }
   },
   "fixed": {

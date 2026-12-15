@@ -54,12 +54,12 @@ def compile_network(folder):
                 reason=r['REMOVAL_REASON'] or r['LOCATION_REASON'],manual=None,final=status,note=''))
         routes[route]=dict(count=len(payload),street=primary[route],type='rapid' if route.startswith('X') or route=='J14' else 'local')
         write(folder/(route+'.json'),payload)
-    if records or statuses!=Counter(removed=4265,protected=5304,kept=5070) or len(ids)!=10755 or len(routes)!=123:
+    if records or statuses!=Counter(removed=4197,protected=5317,kept=5125) or len(ids)!=10755 or len(routes)!=123:
         raise ValueError(f'Published baseline changed. Review and version before rebuilding. {statuses}')
     write(folder/'stations.json',pd.read_csv(stations,dtype={'id':str}).to_dict('records'))
     write(folder/'manifest.json',dict(dataset=settings['dataset'],algorithm=settings['algorithm'],routes=routes,
         decisions=sum(statuses.values()),uniqueStops=len(ids),counts=statuses,
-        hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [raw,stations,book,DEST/'settings.json']}))
+        hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [raw,stations,book,DEST/'settings.json',DEST/'express.json']}))
     print(len(routes),len(ids),statuses)
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=DEST) as d:

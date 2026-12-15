@@ -1,11 +1,12 @@
+import {createPlanMap} from './planner-map.js?v=express3';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
-const get=async path=>{const response=await fetch(path);if(!response.ok)throw Error('Missing '+path);return response.json()};
+const get=async path=>{const response=await fetch(path,{cache:'no-cache'});if(!response.ok)throw Error('Missing '+path);return response.json()};
 const message=(text,error=false)=>{$('message').textContent=text;$('message').className=error?'error':''};
 const sameKeys=(a,b)=>a && Object.keys(a).sort().join('|')===Object.keys(b).sort().join('|');
 const key=r=>JSON.stringify([r.route,r.direction,r.id]);
 const cache=new Map();
-let spec,network,base,state,route='50',rows=[],selected,dirty=false;
+let spec,network,express,base,state,route='50',rows=[],selected,dirty=false;
 const fresh=()=>({schema:spec.schema,dataset:spec.dataset,algorithm:spec.algorithm,name:'My scenario',route:'50',settings:{...base},history:[]});
 async function load(id){
   if(typeof id!=='string'||!Object.hasOwn(network.routes,id))throw Error('Unknown route');
@@ -17,6 +18,7 @@ function check(s){
   if(typeof s.name!=='string'||!s.name.trim()||s.name.trim().length>100||!Array.isArray(s.history)||!sameKeys(s.settings,base))throw Error('Invalid scenario name, history or settings');
   for(const [k,f] of Object.entries(spec.fields)){
     const v=s.settings[k];
+    if(f.toggle&&v!==0&&v!==1)throw Error('Invalid switch');
     if(!Number.isFinite(v)||v<f.min||v>f.max)throw Error(f.label+' must be between '+f.min+' and '+f.max);
   }
   for(const t of ['local','rapid'])if(s.settings[t+'-min']*(1+s.settings.tolerance/100)>s.settings[t+'-max']+1e-8)throw Error('The '+t+' trigger exceeds the maximum gap');
@@ -66,8 +68,8 @@ function summarize(){
   for(const [k,label] of Object.entries({kept:'Kept',protected:'Protected',removed:'Fully removed',reduced:'Reduced service'})){
     metrics.append(node('span',label+' '+totals[k].toLocaleString(),k));
   }
-  $('runTitle').textContent=(state.route==='all'?'All routes':'Route '+state.route)+' · '+ids.size.toLocaleString()+' unique stops in scope';
-  $('totals').replaceChildren(metrics,node('div',count.toLocaleString()+' directional decisions · '+changed.toLocaleString()+' algorithm changes vs. published · '+overrides+' manual overrides · '+removals.toLocaleString()+' final removals'+(protectedRemovals?' · ⚠ '+protectedRemovals+' protected removals':'')));
+  $('runTitle').textContent='With manual edits · '+(state.route==='all'?'All routes':'Route '+state.route)+' · '+ids.size.toLocaleString()+' unique stops in scope';
+  $('totals').replaceChildren(metrics,node('div',count.toLocaleString()+' directional decisions · '+changed.toLocaleString()+' changes vs. Sherman before edits · '+overrides+' manual overrides · '+removals.toLocaleString()+' final removals'+(protectedRemovals?' · ⚠ '+protectedRemovals+' protected removals':'')));
 }
 function run(){
   if(worker){cancel('Run canceled');draw();return}
@@ -76,14 +78,14 @@ function run(){
   cancel('Loading route data…');signature=fingerprint();draw();
   const fail=err=>{cancel('Run failed');draw();message(err,true)};
   try{
-    const job=new Worker('./worker.mjs',{type:'module'});
+    const job=new Worker('./worker.mjs?v=express3',{type:'module'});
     worker=job;$('run').textContent='Cancel run';$('progress').hidden=false;$('progress').value=0;
     job.onerror=e=>{if(worker===job)fail(e.message||'Unable to load the optimizer. Reload the page and try again.')};
     job.onmessage=({data})=>{
       if(job!==worker)return;
       if(data.error){fail(data.error);return}
       if(data.results){
-        results=data.results;job.terminate();worker=null;
+        results=data.results;$('view').value=activeEdits.size?'final':'algorithm';$('changes').checked=false;$('filter').value='';job.terminate();worker=null;
         $('progress').hidden=true;$('run').textContent='Run again';$('csv').hidden=false;
         stand();draw();return;
       }
@@ -95,11 +97,11 @@ function run(){
 }
 function exportResults(){
   if(!results)return;
-  const csv=[['route','direction','stop_id','stop_name','published','algorithm','reason','rail','manual','final','note','warning']];
+  const csv=[['route','direction','stop_id','stop_name','published','algorithm','reason','rail','manual','final','note','warning','algorithm_used_original_gap_exception']];
   for(const [route,data] of Object.entries(results))for(const r of data){
     const e=activeEdits.get(JSON.stringify([route,r.direction,r.id]));
     const final=finalOf(r,e?.manual);
-    csv.push([route,r.direction,r.id,r.name,r.baseline,r.algorithm,r.reason,r.rail,e?.manual||'',final,e?.note||'',final==='removed'&&r.algorithm==='protected'?'Protected removal':'']);
+    csv.push([route,r.direction,r.id,r.name,r.baseline,r.algorithm,r.reason,r.rail,e?.manual||'',final,e?.note||'',final==='removed'&&r.algorithm==='protected'?'Protected removal':'',r.usedBarrier?'Yes':'No']);
   }
   function quote(v){
     const safe=/^\s*[=+@-]/.test(v)?"'"+v:v;
@@ -112,12 +114,14 @@ function exportResults(){
 
 function stand(){
   state.name=$('name').value;
-  for(const k in base)state.settings[k]=$(k).valueAsNumber;
+  for(const k in base)state.settings[k]=spec.fields[k].toggle?Number($(k).value):$(k).valueAsNumber;
   const s=state.settings,custom=Object.keys(base).some(k=>base[k]!==s[k]);
   const distance=type=>(s[type+'-min']*(1+s.tolerance/100)).toLocaleString('en-US',{maximumFractionDigits:2});
   $('hint').textContent=[s['local-min'],s['rapid-min'],s.tolerance].every(Number.isFinite)
     ?'With tolerance, removal review starts within '+distance('local')+' ft for local routes and '+distance('rapid')+' ft for express routes.'
     :'Enter both trigger distances and the tolerance to see the adjusted distances.';
+  const rapid=network.routes[route].type==='rapid';
+  $('hint').textContent+=' Route '+route+' uses '+(rapid?'express':'local')+' spacing.'+(express.routes[route]?' Its GTFS express endpoints are checked separately.':'');
   if(signature&&signature!==fingerprint()){cancel('Settings changed · Run again');draw()}
   try{
     check(state);
@@ -128,42 +132,171 @@ function draw(){
   const edits=new Map();
   for(const e of state.history)if(e.manual==='reset')edits.delete(key(e));else edits.set(key(e),e);
   activeEdits=edits;
-  rows=cache.get(route).map((r,i)=>({...r,i,...results?.[route]?.[i]}));
-  $('tag').textContent=(results?'Scenario results':'Published preview')+' + manual edits';
-  const counts={kept:0,protected:0,removed:0};
-  for(const r of rows){
-    const e=edits.get(key(r));
-    r.manual=e?.manual||null;r.note=e?.note||'';
-    r.final=finalOf(r,r.manual);
-    counts[r.final]++;
-  }
+  refreshRecords();
   summarize();
-  $('heading').textContent='Route '+route+' · '+network.routes[route].street.trim();
+}
+function viewRecords(){
+  if(!$('changes').checked)return rows;
+  return rows.filter(r=>$('view').value==='final'?r.manual:r.algorithm!==r.published);
+}
+function renderRoute(){
+  const field=$('view').value,existing=field==='existing';
+  $('listView').textContent=$('view').selectedOptions[0].textContent;
+  const counts=existing?{existing:0}:{kept:0,protected:0,removed:0};
+  const shown=viewRecords();
+  for(const r of shown)counts[r[field]]++;
   $('counts').replaceChildren(...Object.entries(counts).map(([k,n])=>{
-    const div=node('div',k[0].toUpperCase()+k.slice(1),k);div.prepend(node('strong',n));return div;
+    const div=node('div',k==='existing'?'Served':k[0].toUpperCase()+k.slice(1),k);div.prepend(node('strong',n));return div;
   }));
-  $('summary').textContent=rows.length+' directional records · '+rows.filter(r=>r.manual).length+' manual on this route · '+edits.size+' in scenario. Select a stop to review.';
+  for(const o of $('filter').options)o.disabled=!!o.value&&(existing||(o.value==='Manual'&&field!=='final'));
+  if($('filter').selectedOptions[0]?.disabled)$('filter').value='';
+  $('summary').textContent=shown.length+' directional records on Route '+route+'. Map totals count unique stop IDs.'+(field==='final'?' '+activeEdits.size+' manual edits in this scenario.':'');
+  drawList();
+}
+function drawList(){
+  const field=$('view').value;
   const query=$('search').value.toLowerCase(),filter=$('filter').value.toLowerCase();
-  const visible=rows.filter(r=>(!filter||(filter==='manual'?r.manual:r.final===filter))&&(r.id+' '+r.name).toLowerCase().includes(query));
+  const visible=viewRecords().filter(r=>(!filter||(filter==='manual'?r.manual:r[field]===filter))&&(r.id+' '+r.name).toLowerCase().includes(query));
   $('list').replaceChildren(...visible.map(r=>{
     const b=node('button','','row'),name=node('span',r.name);
-    name.append(node('em',r.direction+' · #'+r.id+' · '+r.total.toFixed(1)+' weekday boardings + alightings'+(results&&r.algorithm!==cache.get(route)[r.i]?.algorithm?' · Changed':'')+(r.manual?' · Manual':'')));
-    b.append(name,node('span',r.final,'badge '+r.final),node('span','›'));b.onclick=()=>edit(r);return b;
+    name.append(node('em',r.direction+' · #'+r.id+' · '+r.total.toFixed(1)+' weekday boardings + alightings'+(field==='algorithm'&&r.algorithm!==r.published?' · Changed':'')+(field==='final'&&r.manual?' · Manual':'')));
+    b.append(name,node('span',field==='existing'?'Served':r[field],'badge '+r[field]),node('span','›'));b.onclick=()=>edit(r);
+    const record=node('div','','record'),locate=node('button','Map','findStop');
+    locate.setAttribute('aria-label','Locate '+r.id+' on map');
+    locate.onclick=()=>planMap.locate(r.id);record.append(b,locate);return record;
   }));
   if(!visible.length)$('list').textContent='No matching stops.';
 }
+let planMap,byRoute=new Map(),byId=new Map(),undoStack=[];
+let loadingNetwork=null;
+async function loadScope(s,id){
+  const data=await load(id);
+  if(s.route==='all'){
+    if(!loadingNetwork){
+      const pending=Object.keys(network.routes);
+      async function next(){
+        while(pending.length)await load(pending.shift());
+      }
+      loadingNetwork=Promise.all(Array.from({length:6},next)).catch(err=>{loadingNetwork=null;throw err});
+    }
+    message('Loading shared stops across all routes…');
+    await loadingNetwork;
+  }
+  return data;
+}
+function refreshRecords(){
+  byRoute=new Map();byId=new Map();
+  for(const id of state.route==='all'?Object.keys(network.routes):[route]){
+    const records=cache.get(id).map((raw,i)=>{
+      const r={...raw,i,existing:'existing',published:raw.algorithm,publishedReason:raw.reason,publishedRail:raw.rail,...results?.[id]?.[i]};
+      r.express=express.edges.filter(edge=>edge.route===id&&edge.direction===r.direction&&(edge.start===r.id||edge.end===r.id));
+      const e=activeEdits.get(key(r));
+      r.manual=e?.manual||null;r.note=e?.note||'';
+      r.final=finalOf(r,r.manual);
+      if(!byId.has(r.id))byId.set(r.id,[]);
+      byId.get(r.id).push(r);
+      return r;
+    });
+    byRoute.set(id,records);
+  }
+  rows=byRoute.get(route);
+  $('undo').disabled=!undoStack.length;
+  planMap?.update({route,byId,computed:!!results,all:state.route==='all',street:network.routes[route].street.trim()});
+}
+function partner(r){
+  const records=byRoute.get(r.route);
+  return results?records[r.partner??-1]:records.find(x=>x.group===r.group&&x.i!==r.i);
+}
+function targets(){
+  const all=byId.get(selected.id);
+  switch($('targets').value){
+    case 'pair':return [selected,partner(selected)];
+    case 'route':return all.filter(x=>x.route===selected.route);
+    case 'shared':return all;
+    default:return [selected];
+  }
+}
+function review(){
+  const manual=$('decision').value,affected=targets(),changed=new Set(affected.map(key));
+  const after=r=>changed.has(key(r))?finalOf(r,manual):r.final;
+  const warnings=new Set(),details=[];
+  function gap(r){
+    const records=byRoute.get(r.route);
+    let feet=0;
+    for(const step of [-1,1]){
+      let i=r.i;
+      do{
+        const d=step<0?records[i].previousFt:records[i].nextFt;
+        i+=step;
+        if(!Number.isFinite(d)||records[i]?.direction!==r.direction)return null;
+        feet+=d;
+      }while(after(records[i])==='removed');
+    }
+    return feet;
+  }
+  for(const r of affected){
+    const label=r.route+' '+r.direction+' #'+r.id;
+    if(after(r)==='removed'){
+      if(r.algorithm==='protected'){
+        warnings.add(label+' overrides protection · '+r.reason.toLowerCase().replaceAll('_',' '));
+        if(r.rail)warnings.add('Rail connection · '+r.rail);
+      }
+      if(r.interlined)warnings.add('Check shared service with '+r.interlined+'.');
+      const cap=(results?state.settings:base)[network.routes[r.route].type+'-max'];
+      const distance=gap(r);
+      if(distance==null)warnings.add(label+' has no remaining neighbor on one side. Check terminal service.');
+      else{
+        const text=label+' · '+Math.round(distance).toLocaleString()+' ft gap';
+        if(distance>cap+.001)warnings.add(text+' exceeds the '+cap.toLocaleString()+' ft limit.');
+        else details.push(text+' after removal.');
+      }
+      if(byId.get(r.id).every(x=>after(x)==='removed')){
+        warnings.add(state.route==='all'?'No route would serve stop '+r.id+'.':'No service would remain at '+r.id+' on this route. Other routes are outside this run.');
+      }
+    }
+    const pair=partner(r);
+    if(pair&&(after(r)==='removed')!==(after(pair)==='removed'))warnings.add('Only one side of the pair on Route '+r.route+' would retain service.');
+  }
+  if(affected.length>1)details.unshift('Applies to '+affected.map(x=>x.route+' '+x.direction+' #'+x.id).join(', ')+'. One note applies to all selected records.');
+  return {warnings:[...warnings],details};
+}
 function warn(){
-  $('warning').textContent=$('decision').value==='remove'?
-    (selected.algorithm==='protected'?'This overrides a protected stop. ':'')+'Check spacing, paired stops and other routes before adopting this change. Impacts are not recalculated yet.':'';
+  const {warnings,details}=review();
+  $('warning').textContent=[...details,...warnings].join('\n');
 }
 function edit(r){
-  selected=r;$('identity').textContent='ROUTE '+route+' · '+r.direction+' · #'+r.id;
+  if(worker){message('Finish or cancel the optimization before editing stops.',true);return}
+  selected=r;$('identity').textContent='ROUTE '+r.route+' · '+r.direction+' · #'+r.id;
   $('stop').textContent=r.name;
-  $('reason').textContent=(results?'Scenario · ':'Sherman default · ')+r.algorithm+' · '+r.reason.replaceAll('_',' ').toLowerCase()+(r.rail?' · '+r.rail:'')+(results?' · Published as '+cache.get(route)[r.i].algorithm:'');
+  $('reason').textContent='Sherman defaults · '+r.published+'\n'+(results?'Your settings':'Before edits')+' · '+r.algorithm+'\nWith manual edits · '+r.final+'\nEdits affect only your final view.';
+  if(r.express.length)$('reason').textContent+='\nExpress segment endpoint · '+r.express.map(x=>x.start+' → '+x.end).join(', ');
+  const menu=$('targets'),all=byId.get(r.id),pair=partner(r);
+  menu.replaceChildren(new Option('This direction only','one'));
+  if(pair)menu.add(new Option('Both sides on '+r.route+' · includes #'+pair.id,'pair'));
+  if(all.filter(x=>x.route===r.route).length>1)menu.add(new Option('All directions at this ID on '+r.route,'route'));
+  if(new Set(all.map(x=>x.route)).size>1)menu.add(new Option('All routes at #'+r.id+' ('+all.length+' records)','shared'));
   $('decision').value=r.manual||'reset';$('note').value=r.note;warn();$('edit').showModal();
 }
+function eventFor(r,manual,note){
+  return {route:r.route,direction:r.direction,id:r.id,manual,note,at:new Date().toISOString()};
+}
+function applyEdit(){
+  const affected=targets(),manual=$('decision').value;
+  const {warnings}=review();
+  if(manual!=='reset'&&warnings.length&&!confirm(warnings.join('\n')+'\n\nApply this edit anyway?'))return;
+  undoStack.push(affected.map(r=>eventFor(r,r.manual||'reset',r.note)));
+  for(const r of affected)state.history.push(eventFor(r,manual,$('note').value));
+  dirty=true;$('edit').close();$('view').value='final';draw();stand();
+}
+function undo(){
+  if(!undoStack.length)return;
+  for(const e of undoStack.pop())state.history.push(eventFor(e,e.manual,e.note));
+  dirty=true;$('view').value='final';draw();stand();
+  message('Last edit undone. The scenario history retains the original edit and its reversal.');
+}
 async function show(s,id){
-  const data=await load(id);
+  const data=await loadScope(s,id);
+  if(s.history!==state?.history){undoStack=[];$('view').value='final';$('changes').checked=false;$('coverage').value='route'}
   state=s;route=id;rows=data;
   $('name').value=s.name;$('scope').value=s.route==='all'?'all':'single';$('route').value=id;
   for(const k in base)$(k).value=s.settings[k];
@@ -171,10 +304,15 @@ async function show(s,id){
 }
 // Presentation only. The versioned parameter keys and settings file stay unchanged.
 const guidance={
+  'barrier-max-ft':['Maximum eligible barrier gap','A gap in the original route must exceed its local or express threshold and be no longer than this limit. Longer gaps cannot excuse a removal. The default is one mile. Zero disables barrier exceptions.'],
+  'protect-express':['Protect express endpoints','Keep the stops at both ends of scheduled express runs over one mile. The check uses weekday GTFS stop sequences on CTA Express routes and J14. Protection includes matched pairs and stays separate from the gap limit.'],
+  'express-barriers':['Allow barrier exceptions on express routes','On allows shorter original gaps to qualify within the configured range. Off disables this exception anywhere on an Express route or J14. Endpoint protection works independently.'], 
   'local-min':['Local removal trigger','A local stop can be considered for removal when a remaining stop in the same direction is this close, after tolerance. One side of a pair can qualify both. A larger distance puts more stops up for review.'],
   'local-max':['Local gap after removal','The longest new gap allowed between remaining local stops. For example, removing a stop between two 800 ft gaps creates a 1,600 ft gap, above the 1,500 ft default. Existing oversized gaps have a limited exception.'],
   'rapid-min':['Express removal trigger','For X routes and J14, this is how close a remaining same-direction neighbor must be to trigger review. At the default 5% tolerance, 1,056 ft becomes 1,108.8 ft. Other safeguards still apply.'],
   'rapid-max':['Express gap after removal','The longest new gap allowed between remaining stops on X routes and J14. A larger limit permits wider spacing. Existing oversized gaps have a limited exception.'],
+  'local-barrier-ft':['Local barrier gap threshold','Only gaps longer than this between consecutive original stops in the same direction qualify. A removal next to one may exceed the maximum gap if the other checks pass. A 1,747 ft original gap qualifies at 1,500 ft even with a 2,000 ft maximum. Merged gaps never qualify.'],
+  'rapid-barrier-ft':['Express barrier gap threshold','The same test for X routes and J14. Only original gaps strictly above this distance can allow a removal over the express maximum. A gap created by removing stops can never trigger the exception.'],
   'tolerance':['Extra trigger distance','Adds a percentage to both removal triggers. For example, 5% raises the local trigger from 660 to 693 ft. It leaves both maximum gaps unchanged. Set to 0 for the exact trigger distances.'],
   'asym-ft':['One-sided removal distance','One side of an opposite-direction pair may be removed on its own if its nearest remaining stop in that direction is protected and within this distance. Ridership, gap and shared-route checks still apply.'],
   'protect-pct':['Busiest stops to protect','Ranks locations on each route by average weekday boardings plus alightings. Opposite-direction pairs count together. The busiest 15% qualify by default if they also meet the daily minimum. Ties at the cutoff qualify.'],
@@ -199,7 +337,8 @@ function settingRow(k,f){
   const row=node('div','','standard');
   const label=node('label',f.label);
   label.htmlFor=k;
-  const input=Object.assign(node('input',''),{id:k,type:'number',min:f.min,max:f.max,step:'any'});
+  const input=f.toggle?node('select'):Object.assign(node('input',''),{id:k,type:'number',min:f.min,max:f.max,step:'any'});
+  if(f.toggle){input.id=k;input.add(new Option('On','1'));input.add(new Option('Off','0'))}
   const wrap=node('div','','help-wrap');
   const button=node('button','i','info');
   button.type='button';
@@ -207,7 +346,7 @@ function settingRow(k,f){
   button.setAttribute('aria-expanded','false');
   const tip=node('div','','explanation');
   tip.id=k+'-help';tip.hidden=true;
-  tip.append(node('b',f.label),node('div',guidance[k][1]),node('span','Sherman default · '+f.default.toLocaleString('en-US')+' '+f.unit));
+  tip.append(node('b',f.label),node('div',guidance[k][1]),node('span','Sherman default · '+(f.toggle?'On':f.default.toLocaleString('en-US')+' '+f.unit)));
   button.setAttribute('aria-controls',tip.id);
   button.setAttribute('aria-describedby',tip.id);
   input.setAttribute('aria-describedby',tip.id);
@@ -234,7 +373,7 @@ function settingRow(k,f){
 }
 
 async function init(){
-  [spec,network]=await Promise.all([get('settings.json'),get('network/manifest.json')]);
+  [spec,network,express]=await Promise.all([get('settings.json'),get('network/manifest.json'),get('express.json')]);
   if(network.dataset!==spec.dataset||network.algorithm!==spec.algorithm)throw Error('Network version mismatch');
   base=Object.fromEntries(Object.entries(spec.fields).map(([k,f])=>[k,f.default]));
   for(const id of Object.keys(network.routes).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})))$('route').add(new Option(id,id));
@@ -245,12 +384,16 @@ async function init(){
       const d=node('details','');d.open=!groups.size;d.append(node('summary',f.group));groups.set(f.group,d);$('fields').append(d);
     }
     f.label=guidance[k][0];
+    if(k==='local-barrier-ft'){
+      groups.get(f.group).append(node('p','Barrier thresholds flag possible obstacles by distance alone. They use the original stop layout once. New gaps never qualify, even after multiple removals.','help-intro'));
+    }
     groups.get(f.group).append(settingRow(k,f));
   }
   $('version').textContent=network.algorithm+' · '+network.dataset+' · 10,755 stop IDs';
   $('run').onclick=run;$('csv').onclick=exportResults;
   await show(fresh(),'50');$('app').hidden=false;
-  $('app').oninput=e=>{if(e.target.type==='number'||e.target.id==='name'){dirty=true;stand()}};
+  planMap=createPlanMap(edit,renderRoute);refreshRecords();
+  $('app').oninput=e=>{if(e.target.type==='number'||spec.fields[e.target.id]?.toggle||e.target.id==='name'){dirty=true;stand()}};
   $('defaults').onclick=()=>{for(const k in base)$(k).value=base[k];dirty=true;stand()};
   $('reset').onclick=async()=>{if(!dirty||confirm('Discard this draft and restore Sherman defaults?')){cancel();await show(fresh(),'50');dirty=false}};
   $('route').onchange=$('scope').onchange=async()=>{
@@ -258,25 +401,32 @@ async function init(){
     if(scope!=='all'&&state.history.some(e=>e.route!==scope)){
       $('route').value=route;$('scope').value=state.route==='all'?'all':'single';message('Select all routes to keep your edits when switching routes.',true);return;
     }
-    $('route').disabled=$('scope').disabled=$('run').disabled=true;
-    try{await show({...state,route:scope},id);dirty=true}catch(e){$('route').value=route;$('scope').value=state.route==='all'?'all':'single';message(e.message,true)}finally{$('route').disabled=$('scope').disabled=$('run').disabled=false}
+    $('app').inert=true;
+    try{await show({...state,route:scope},id);dirty=true}catch(e){$('route').value=route;$('scope').value=state.route==='all'?'all':'single';message(e.message,true)}finally{$('app').inert=false}
   };
-  $('search').oninput=$('filter').onchange=()=>{draw();$('list').scrollTop=0};
-  $('decision').onchange=warn;$('cancel').onclick=()=>$('edit').close();
-  $('apply').onclick=()=>{
-    const manual=$('decision').value;
-    if(manual==='remove'&&selected.algorithm==='protected'&&!confirm('Override this protection for this route and direction?'))return;
-    state.history.push({route,id:selected.id,direction:selected.direction,manual,note:$('note').value,at:new Date().toISOString()});
-    dirty=true;$('edit').close();draw();stand();
-  };
+  $('search').oninput=$('filter').onchange=()=>{drawList();$('list').scrollTop=0};
+  $('targets').onchange=$('decision').onchange=warn;
+  $('cancel').onclick=()=>$('edit').close();
+  $('apply').onclick=applyEdit;$('undo').onclick=undo;
   $('open').onclick=()=>$('file').click();
   $('file').onchange=async()=>{
     const file=$('file').files[0];$('file').value='';if(!file)return;
+    $('app').inert=true;
     try{
-      const s=JSON.parse(await file.text());await validate(s);
+      const s=JSON.parse(await file.text());
+      const added=['protect-express','express-barriers','barrier-max-ft'];
+      if(s?.algorithm==='sherman-rail-1')added.push('local-barrier-ft','rapid-barrier-ft');
+      const legacy=['sherman-rail-1','sherman-barrier-2'].includes(s?.algorithm)&&s.settings&&
+        sameKeys(s.settings,Object.fromEntries(Object.entries(base).filter(([k])=>!added.includes(k))));
+      if(legacy){
+        s.algorithm=spec.algorithm;
+        s.settings={...base,...s.settings};
+      }
+      await validate(s);
       if(dirty&&!confirm('Replace your unsaved draft?'))return;
-      cancel();await show(s,s.route==='all'?(s.history.at(-1)?.route||'50'):s.route);dirty=false;
-    }catch(e){message('Import failed. '+e.message,true)}
+      await loadScope(s,s.route==='all'?'50':s.route);cancel();await show(s,s.route==='all'?(s.history.at(-1)?.route||'50'):s.route);dirty=false;
+      if(legacy)message('Older scenario loaded. New settings use the Sherman defaults for original gaps and express endpoints. Run again to see updated decisions.');
+    }catch(e){message('Import failed. '+e.message,true)}finally{$('app').inert=false}
   };
   $('save').onclick=async()=>{
     try{

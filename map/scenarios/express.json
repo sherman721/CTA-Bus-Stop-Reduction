@@ -1,0 +1,372 @@
+{
+  "feed_sha256": "ddbf306e6a57e419437fe01c4e865372f031c0a9626b93214b418457c21b72b4",
+  "routes": {
+    "2": "Hyde Park Express",
+    "X4": "Cottage Grove Express",
+    "6": "Jackson Park Express",
+    "X9": "Ashland Express",
+    "10": "Obama Presidential Center/Museum of Science & Industry Express",
+    "J14": "Jeffery Jump",
+    "26": "South Shore Express",
+    "X49": "Western Express",
+    "100": "Jeffery Manor Express",
+    "120": "Ogilvie/Streeterville Express",
+    "121": "Union/Streeterville Express",
+    "125": "Water Tower Express",
+    "134": "Stockton/LaSalle Express",
+    "135": "Clarendon/LaSalle Express",
+    "136": "Sheridan/LaSalle Express",
+    "143": "Stockton/Michigan Express",
+    "146": "Inner Lake Shore/Michigan Express",
+    "147": "Outer DuSable Lake Shore Express",
+    "148": "Clarendon/Michigan Express",
+    "169": "69th/UPS Express",
+    "192": "University of Chicago Hospitals Express"
+  },
+  "edges": [
+    {
+      "route": "10",
+      "direction": "North",
+      "start": "10565",
+      "end": "14483",
+      "feet": 30058.9,
+      "trips": 18
+    },
+    {
+      "route": "10",
+      "direction": "South",
+      "start": "4872",
+      "end": "10565",
+      "feet": 30087.0,
+      "trips": 18
+    },
+    {
+      "route": "121",
+      "direction": "North",
+      "start": "18252",
+      "end": "6583",
+      "feet": 5606.5,
+      "trips": 37
+    },
+    {
+      "route": "134",
+      "direction": "North",
+      "start": "3954",
+      "end": "1145",
+      "feet": 14881.9,
+      "trips": 18
+    },
+    {
+      "route": "134",
+      "direction": "South",
+      "start": "1080",
+      "end": "14222",
+      "feet": 14743.0,
+      "trips": 31
+    },
+    {
+      "route": "135",
+      "direction": "North",
+      "start": "3954",
+      "end": "1155",
+      "feet": 19829.2,
+      "trips": 23
+    },
+    {
+      "route": "135",
+      "direction": "South",
+      "start": "4867",
+      "end": "14222",
+      "feet": 19691.9,
+      "trips": 27
+    },
+    {
+      "route": "136",
+      "direction": "North",
+      "start": "3954",
+      "end": "4888",
+      "feet": 25368.9,
+      "trips": 15
+    },
+    {
+      "route": "136",
+      "direction": "South",
+      "start": "4864",
+      "end": "14222",
+      "feet": 25539.3,
+      "trips": 21
+    },
+    {
+      "route": "143",
+      "direction": "North",
+      "start": "1128",
+      "end": "1145",
+      "feet": 10598.1,
+      "trips": 16
+    },
+    {
+      "route": "143",
+      "direction": "South",
+      "start": "1080",
+      "end": "1097",
+      "feet": 10561.3,
+      "trips": 20
+    },
+    {
+      "route": "146",
+      "direction": "North",
+      "start": "1128",
+      "end": "1155",
+      "feet": 15513.8,
+      "trips": 115
+    },
+    {
+      "route": "146",
+      "direction": "South",
+      "start": "4867",
+      "end": "1097",
+      "feet": 15485.8,
+      "trips": 107
+    },
+    {
+      "route": "147",
+      "direction": "North",
+      "start": "1128",
+      "end": "4847",
+      "feet": 29163.7,
+      "trips": 101
+    },
+    {
+      "route": "147",
+      "direction": "South",
+      "start": "4846",
+      "end": "1097",
+      "feet": 29110.2,
+      "trips": 96
+    },
+    {
+      "route": "148",
+      "direction": "North",
+      "start": "1128",
+      "end": "4928",
+      "feet": 20999.2,
+      "trips": 20
+    },
+    {
+      "route": "148",
+      "direction": "South",
+      "start": "4927",
+      "end": "1097",
+      "feet": 20957.2,
+      "trips": 25
+    },
+    {
+      "route": "169",
+      "direction": "East",
+      "start": "17510",
+      "end": "5875",
+      "feet": 6530.3,
+      "trips": 5
+    },
+    {
+      "route": "169",
+      "direction": "East",
+      "start": "2716",
+      "end": "2728",
+      "feet": 5313.4,
+      "trips": 5
+    },
+    {
+      "route": "169",
+      "direction": "East",
+      "start": "2737",
+      "end": "8630",
+      "feet": 5308.2,
+      "trips": 5
+    },
+    {
+      "route": "169",
+      "direction": "East",
+      "start": "2754",
+      "end": "17510",
+      "feet": 5363.7,
+      "trips": 5
+    },
+    {
+      "route": "169",
+      "direction": "East",
+      "start": "8628",
+      "end": "2716",
+      "feet": 38465.8,
+      "trips": 5
+    },
+    {
+      "route": "169",
+      "direction": "East",
+      "start": "8630",
+      "end": "2754",
+      "feet": 5288.0,
+      "trips": 5
+    },
+    {
+      "route": "169",
+      "direction": "West",
+      "start": "14496",
+      "end": "5864",
+      "feet": 6438.5,
+      "trips": 6
+    },
+    {
+      "route": "169",
+      "direction": "West",
+      "start": "2670",
+      "end": "2679",
+      "feet": 5343.6,
+      "trips": 6
+    },
+    {
+      "route": "169",
+      "direction": "West",
+      "start": "2679",
+      "end": "2689",
+      "feet": 5288.3,
+      "trips": 6
+    },
+    {
+      "route": "169",
+      "direction": "West",
+      "start": "2698",
+      "end": "8627",
+      "feet": 39005.0,
+      "trips": 6
+    },
+    {
+      "route": "192",
+      "direction": "North",
+      "start": "15164",
+      "end": "16140",
+      "feet": 28256.8,
+      "trips": 10
+    },
+    {
+      "route": "192",
+      "direction": "North",
+      "start": "16140",
+      "end": "18662",
+      "feet": 5758.9,
+      "trips": 10
+    },
+    {
+      "route": "192",
+      "direction": "South",
+      "start": "316",
+      "end": "17646",
+      "feet": 27062.3,
+      "trips": 9
+    },
+    {
+      "route": "192",
+      "direction": "South",
+      "start": "4992",
+      "end": "316",
+      "feet": 5661.2,
+      "trips": 9
+    },
+    {
+      "route": "2",
+      "direction": "North",
+      "start": "1515",
+      "end": "14483",
+      "feet": 29902.4,
+      "trips": 12
+    },
+    {
+      "route": "2",
+      "direction": "North",
+      "start": "5040",
+      "end": "14483",
+      "feet": 23315.8,
+      "trips": 17
+    },
+    {
+      "route": "2",
+      "direction": "South",
+      "start": "4872",
+      "end": "1656",
+      "feet": 29959.6,
+      "trips": 12
+    },
+    {
+      "route": "2",
+      "direction": "South",
+      "start": "4872",
+      "end": "5033",
+      "feet": 23450.3,
+      "trips": 19
+    },
+    {
+      "route": "26",
+      "direction": "North",
+      "start": "7041",
+      "end": "14483",
+      "feet": 36955.0,
+      "trips": 47
+    },
+    {
+      "route": "26",
+      "direction": "South",
+      "start": "4872",
+      "end": "15309",
+      "feet": 37111.0,
+      "trips": 39
+    },
+    {
+      "route": "6",
+      "direction": "North",
+      "start": "5040",
+      "end": "14483",
+      "feet": 23315.8,
+      "trips": 92
+    },
+    {
+      "route": "6",
+      "direction": "South",
+      "start": "4872",
+      "end": "5033",
+      "feet": 23450.3,
+      "trips": 102
+    },
+    {
+      "route": "J14",
+      "direction": "North",
+      "start": "5327",
+      "end": "14483",
+      "feet": 37017.7,
+      "trips": 123
+    },
+    {
+      "route": "J14",
+      "direction": "South",
+      "start": "4872",
+      "end": "5209",
+      "feet": 37087.0,
+      "trips": 119
+    },
+    {
+      "route": "X49",
+      "direction": "North",
+      "start": "8350",
+      "end": "8356",
+      "feet": 5488.7,
+      "trips": 43
+    },
+    {
+      "route": "X49",
+      "direction": "South",
+      "start": "8257",
+      "end": "8264",
+      "feet": 5295.1,
+      "trips": 44
+    }
+  ]
+}

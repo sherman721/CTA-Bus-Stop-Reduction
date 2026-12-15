@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "algorithm": "sherman-rail-1",
+  "algorithm": "sherman-express-3",
   "dataset": "cta-weekday-2025-rail-2026-v1",
   "name": "Network validation example",
   "route": "all",
@@ -18,7 +18,12 @@
     "low-volume": 12,
     "transfer-radius": 55,
     "rail-radius-m": 100,
-    "max-dist": 60
+    "max-dist": 60,
+    "local-barrier-ft": 1500,
+    "rapid-barrier-ft": 1760,
+    "barrier-max-ft": 5280,
+    "protect-express": 1,
+    "express-barriers": 1
   },
   "history": []
 }

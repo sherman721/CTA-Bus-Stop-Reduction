@@ -17,6 +17,8 @@ def options(values):
         raise ValueError('Expected the complete set of scenario settings')
     for key,v in values.items():
         spec=SPEC['fields'][key]
+        if spec.get('toggle') and type(v) is not int:
+            raise ValueError('Expected 0 or 1')
         if type(v) not in (float,int) or not math.isfinite(v) or not spec['min']<=v<=spec['max']:
             raise ValueError(f'Invalid {key}')
     if values['protect-pct']>values['neighbor-logic-pct']:
@@ -59,9 +61,17 @@ def validate(s):
 
 def run_scenario(path,cfg,optimize):
     s=read(path)
+    legacy={"sherman-rail-1","sherman-barrier-2"}
+    if isinstance(s,dict) and s.get("algorithm") in legacy and isinstance(s.get("settings"),dict):
+        added={"barrier-max-ft","protect-express","express-barriers"}
+        if s["algorithm"]=="sherman-rail-1": added.update(["local-barrier-ft","rapid-barrier-ft"])
+        if s["settings"].keys()==DEFAULTS.keys()-added:
+            s["algorithm"]=SPEC["algorithm"]
+            s["settings"]={**DEFAULTS,**s["settings"]}
+            print("Imported older scenario with current barrier and express defaults. Results may change.")
     edits=validate(s)
     manifest=read(ASSETS/'network/manifest.json')
-    for p in [ROOT/cfg['ridership'],ROOT/'data/gtfs/rail_stations.csv',ASSETS/'settings.json']:
+    for p in [ROOT/cfg['ridership'],ROOT/'data/gtfs/rail_stations.csv',ASSETS/'settings.json',ASSETS/'express.json']:
         if hashlib.sha256(p.read_bytes()).hexdigest()!=manifest['hashes'][p.name]:
             raise ValueError('Input differs from published snapshot '+p.name)
     route=s['route']

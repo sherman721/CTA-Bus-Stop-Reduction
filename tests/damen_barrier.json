@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "dataset": "cta-weekday-2025-rail-2026-v1",
+  "algorithm": "sherman-express-3",
+  "name": "Damen \u00b7 original barrier test",
+  "route": "50",
+  "settings": {
+    "local-min": 1000,
+    "local-max": 2000,
+    "rapid-min": 1056,
+    "rapid-max": 1760,
+    "tolerance": 5,
+    "asym-ft": 400,
+    "protect-pct": 5,
+    "min-protect-riders": 10,
+    "neighbor-logic-pct": 50,
+    "ratio": 1,
+    "low-volume": 0,
+    "transfer-radius": 75,
+    "rail-radius-m": 175,
+    "max-dist": 100,
+    "local-barrier-ft": 1500,
+    "rapid-barrier-ft": 1760,
+    "barrier-max-ft": 5280,
+    "protect-express": 1,
+    "express-barriers": 1
+  },
+  "history": []
+}

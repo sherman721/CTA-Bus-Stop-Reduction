@@ -1,0 +1,2 @@
+# Keep the original provider archives local. Track checksums and curated data.
+*.zip

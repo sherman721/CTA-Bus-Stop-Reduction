@@ -90,7 +90,7 @@ def main():
     target.add_argument('--route')
     target.add_argument('--all-routes',action='store_true')
     p.add_argument('--stage',choices=['all','optimize','analysis','map','gtfs'])
-    p.add_argument('--feed',type=Path,help='Extracted full GTFS directory for the gtfs stage')
+    p.add_argument('--feed',type=Path,help='GTFS directory or ZIP. Defaults to the pinned CTA archive')
     p.add_argument('--no-cta',action='store_true')
     p.add_argument('--scope',choices=['permanent','scheduled'],default='permanent')
     p.add_argument('--cost-inputs',type=Path)
@@ -115,9 +115,18 @@ def main():
         return
     stage = a.stage or ('all' if route in ('50','all') else 'optimize')
     if stage == 'gtfs':
-        if not a.feed or a.all_routes:
-            p.error('Specify --feed and one route')
-        run('tools/filter_gtfs_route.py',a.feed.resolve(),'--routes',route,'-o',ROOT/f'data/gtfs/filtered_{route}')
+        if a.all_routes:
+            p.error('Specify one route for GTFS extraction')
+        from zipfile import ZipFile
+        from tools.gtfs_archive import verify
+        feed=a.feed.resolve() if a.feed else verify()/'cta.zip'
+        with TemporaryDirectory() as temp:
+            if feed.is_file():
+                with ZipFile(feed) as z:
+                    for name in ('routes','trips','stops','calendar','calendar_dates','frequencies','stop_times','shapes'):
+                        if name+'.txt' in z.namelist():z.extract(name+'.txt',temp)
+                feed=Path(temp)
+            run('tools/filter_gtfs_route.py',feed,'--routes',route,'-o',ROOT/f'data/gtfs/filtered_{route}')
         return
     if a.all_routes and stage=='analysis':
         p.error('Network analysis needs route-specific GTFS profiles.')

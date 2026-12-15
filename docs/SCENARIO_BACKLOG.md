@@ -7,8 +7,9 @@ Completed foundation
 - Per-route browser data, station snapshot, published decision checks and a draft editor.
 - Browser worker, cancellable route and network runs, default and custom Python parity tests and downloadable decisions CSV.
 
+- Proposal map with existing, published, algorithm and edited views, grouped and shared edits, undo and warnings.
+
 Next milestones
 
-1. Display existing, algorithm and edited proposals on the map. Add route, paired and shared-stop selection, undo and review of protection, spacing and transfer warnings.
-2. Recompute gaps, displaced activity and walking impacts after edits. Show schedule effects only for routes with validated analysis inputs.
-3. Provide a downloadable Excel report with standards, comparisons, stop-level results, overrides, optional notes, dates and warnings. Add a share link with an explicit choice about sharing notes. Keep JSON import and export.
+1. Recompute gaps, displaced activity and walking impacts after edits. Show schedule effects only for routes with validated analysis inputs.
+2. Provide a downloadable Excel report with standards, comparisons, stop-level results, overrides, optional notes, dates and warnings. Add a share link with an explicit choice about sharing notes. Keep JSON import and export.

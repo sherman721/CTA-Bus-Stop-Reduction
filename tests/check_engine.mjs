@@ -1,6 +1,6 @@
 import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
-import {optimize} from '../map/scenarios/engine.mjs';
+import {optimize,expressContext} from '../map/scenarios/engine.mjs';
 import assert from 'node:assert/strict';
 const read=name=>JSON.parse(readFileSync(new URL('../map/scenarios/'+name+'.json',import.meta.url)));
 const spec=read('settings'),network=read('network/manifest');
@@ -11,7 +11,7 @@ const settings=reference?.settings??Object.fromEntries(Object.entries(spec.field
 let count=0,wrong=0;
 for(const [id,route] of Object.entries(network.routes)){
   const rows=read('network/'+id),geo=read('geometry/'+id);
-  const results=optimize(rows.map(({name,total,id,direction})=>({name,total,id,direction})),geo,route.type,settings,spec.fixed['beam-width']);
+  const results=optimize(rows.map(({name,total,id,direction})=>({name,total,id,direction})),geo,route.type,settings,spec.fixed['beam-width'],expressContext(read('express'),id));
   assert.equal(results.length,route.count);
   results.forEach((r,i)=>{
     const expected=reference?reference.decisions[[id,r.direction,r.id].join('|')]:rows[i].algorithm;

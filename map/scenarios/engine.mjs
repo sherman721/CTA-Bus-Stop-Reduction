@@ -2,7 +2,17 @@
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const ft=0.3048;
 const sum=(items,fn)=>items.reduce((v,x)=>v+fn(x),0);
-export function optimize(input,geometry,kind,s,width=12){
+export function expressContext(feed,id){
+  const endpoints=new Set();
+  for(const edge of feed.edges)if(edge.route===id){
+    endpoints.add(edge.direction+'|'+edge.start);
+    endpoints.add(edge.direction+'|'+edge.end);
+  }
+  return {express:Object.hasOwn(feed.routes,id),endpoints};
+}
+export function optimize(input,geometry,kind,s,width=12,context=null){
+  const threshold=s[kind+'-barrier-ft'];
+  if(!Number.isFinite(threshold)||threshold<1)throw Error('Missing or invalid original gap threshold');
   const cap=s[kind+'-max']/5280*1609.344;
   const trigger=s[kind+'-min']/5280*1609.344*(1+s.tolerance/100);
   const stops=input.map((r,i)=>{
@@ -30,6 +40,13 @@ export function optimize(input,geometry,kind,s,width=12){
     for(const x of members)x.group=g;
     groups.push(g);
   }
+  // Mark each original edge once by endpoint identity, before the first search.
+  // An edge created by a removal can never appear in this set of original pairs.
+  const barriers=new Map();
+  const allow=!context?.express||s['express-barriers']===1;
+  for(const x of stops){
+    if(allow && x.n && x.n.m-x.m>threshold*ft+1e-8 && x.n.m-x.m<=s['barrier-max-ft']*ft+1e-8)barriers.set(x,x.n);
+  }
   const volumes=groups.map(g=>g.total).sort((a,b)=>b-a);
   const cutoff=volumes[Math.max(0,Math.ceil(groups.length*s['protect-pct']/100)-1)];
   const pass=(value,near)=>value<s['low-volume']||value<=s.ratio*Math.max(...near);
@@ -39,6 +56,7 @@ export function optimize(input,geometry,kind,s,width=12){
     g.rail=members.flatMap(x=>x.rail.filter(([m])=>s['rail-radius-m']>0&&m<=s['rail-radius-m']).map(a=>a[1])).join('; ');
     if(members.some(x=>x.m==null))why.push('NO_SORTORDER');
     if(members.some(x=>x.m!=null&&(!x.p||!x.n)))why.push('TERMINAL');
+    if(s['protect-express']&&members.some(x=>context?.endpoints.has(x.direction+'|'+x.id)))why.push('EXPRESS_ENDPOINT');
     if(g.rail||members.some(x=>x.named))why.push('RAIL');
     if(members.some(x=>Object.entries(x.transfers).some(([route,d])=>!inter.has(route)&&d<=s['transfer-radius'])))why.push('TRANSFER');
     if(s['protect-pct']>0&&g.total>=cutoff&&g.total>=s['min-protect-riders'])why.push('RIDERSHIP');
@@ -61,7 +79,7 @@ export function optimize(input,geometry,kind,s,width=12){
       const a=x.m-p.m,b=n.m-x.m;
       const within=a+b<=cap;
       return {x,near:a<=b?p:n,d:Math.min(a,b),within,
-        valid:within||(p===x.p&&a>cap)||(n===x.n&&b>cap)};
+        valid:within||barriers.get(p)===x||barriers.get(x)===n};
     });
     const hits=walks.filter(w=>w.d<=trigger).length;
     return {walks,hits,valid:walks.every(w=>w.valid)&&(hits===walks.length||walks.every(w=>w.within))};
@@ -114,7 +132,10 @@ export function optimize(input,geometry,kind,s,width=12){
   }
   for(let cur=best;cur.action;cur=cur.parent){
     const a=cur.action;
-    for(const w of a.walks)w.x.removal=!a.whole?'REMOVED_ASYMMETRIC':a.oneTrigger?'REMOVED_GROUP_TRIGGER':'REMOVED_REDUNDANT';
+    for(const w of a.walks){
+      w.x.usedBarrier=!w.within;
+      w.x.removal=!a.whole?'REMOVED_ASYMMETRIC':a.oneTrigger?'REMOVED_GROUP_TRIGGER':'REMOVED_REDUNDANT';
+    }
   }
   for(const g of available){
     if(g.members.some(x=>x.removal)){g.reason='KEPT_OPPOSITE_SIDE';continue}
@@ -125,7 +146,7 @@ export function optimize(input,geometry,kind,s,width=12){
   }
   return stops.map(x=>{
     const g=x.group;
-    return {id:x.id,direction:x.direction,algorithm:x.removal?'removed':g.why.length?'protected':'kept',
+    return {id:x.id,direction:x.direction,usedBarrier:!!x.usedBarrier,partner:x.pair?.i??null,algorithm:x.removal?'removed':g.why.length?'protected':'kept',
       reason:x.removal||g.why.map(w=>'PROTECTED_'+w).join('; ')||g.reason,rail:g.rail,rank:g.rank,locationTotal:g.total};
   });
 }
