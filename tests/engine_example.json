@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "algorithm": "sherman-express-3",
+  "dataset": "cta-weekday-2025-rail-2026-v1",
+  "name": "Network validation example",
+  "route": "all",
+  "settings": {
+    "local-min": 660,
+    "local-max": 1800,
+    "rapid-min": 1056,
+    "rapid-max": 2100,
+    "tolerance": 10,
+    "asym-ft": 300,
+    "protect-pct": 20,
+    "min-protect-riders": 20,
+    "neighbor-logic-pct": 60,
+    "ratio": 0.9,
+    "low-volume": 12,
+    "transfer-radius": 55,
+    "rail-radius-m": 100,
+    "max-dist": 60,
+    "local-barrier-ft": 1500,
+    "rapid-barrier-ft": 1760,
+    "barrier-max-ft": 5280,
+    "protect-express": 1,
+    "express-barriers": 1
+  },
+  "history": []
+}

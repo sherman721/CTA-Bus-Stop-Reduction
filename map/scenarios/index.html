@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenario planner · CTA bus stops</title>
+<link rel="stylesheet" href="../index_files/leaflet-1.3.1/leaflet.css">
+<link rel="stylesheet" href="studio.css?v=express3">
+<script src="../index_files/leaflet-1.3.1/leaflet.js"></script>
+<header><nav><a href="../">← Network map</a><b>SHERMAN &nbsp; / &nbsp; CTA BUS STOPS</b></nav></header>
+<main>
+<div class="bar"><div><small>2025 WEEKDAY SERVICE</small><h1>Scenario planner</h1></div>
+<div class="actions"><button id="reset">Reset</button><button id="open">Import JSON</button><input type="file" accept=".json" id="file" hidden><button class="primary" id="save">Save scenario JSON ↓</button></div></div>
+<p id="message" role="status">Loading network…</p>
+<div id="app" hidden>
+<section class="top"><label>Scenario name<input id="name" maxlength="100"></label>
+<label>Run scope<select id="scope"><option value="single">One route</option><option value="all">All 123 routes</option></select></label>
+<label>Route to inspect<select id="route"></select></label></section>
+<section class="runner">
+<div class="bar"><div><small>SHERMAN OPTIMIZER</small><h2 id="runTitle">Ready to run</h2></div>
+<div class="actions"><button id="csv" hidden>Download results CSV</button><button id="run" class="primary">Run optimization</button></div></div>
+<progress id="progress" hidden></progress><div id="totals" aria-live="polite"></div></section>
+<div class="layout">
+<aside><section><div class="bar"><h2>Standards</h2><button id="defaults">Restore defaults</button></div><div id="fields"></div><p id="hint"></p></section>
+<section><h2>Run with Python</h2><p>For the original Excel workbook, download your scenario and run this command in the project folder. The browser CSV includes manual edits.</p><code>python run_project.py --scenario ~/Downloads/scenario.json</code></section></aside>
+<section class="results"><small id="tag"></small><h2 id="heading"></h2>
+<div class="mapTools">
+<label>Show decisions for<select id="view">
+<option value="existing">Existing service</option><option value="published">Sherman defaults</option>
+<option value="algorithm">Your settings only</option><option selected value="final">Your settings + manual edits</option>
+</select></label>
+<label>Map coverage<select id="coverage"><option value="route">Selected route</option><option value="all">Full network</option></select></label>
+<button id="fit">Fit stops</button></div>
+<p id="viewHelp" aria-live="polite"></p><div id="mapBox"><div id="planMap" aria-label="Interactive bus stop map"></div></div>
+<div id="legend"></div>
+<div class="bar mapFooter"><label><input type="checkbox" id="changes"> Changes only</label><button id="undo" disabled>Undo edit</button></div>
+<p id="mapInfo" role="status"></p>
+<div class="bar"><h2 id="routeDetail"></h2><small id="listView"></small></div>
+<div id="counts"></div>
+<p id="summary"></p>
+<div class="filters"><input type="search" id="search" aria-label="Search stops" placeholder="Search stop name or ID"><select id="filter" aria-label="Filter decisions"><option value="">All decisions</option><option>Protected</option><option>Kept</option><option>Removed</option><option>Manual</option></select></div>
+<div id="list"></div>
+</section></div>
+<p id="version"></p></div></main>
+<dialog id="edit"><small id="identity"></small><h2 id="stop"></h2><p id="reason"></p>
+<label>Apply to<select id="targets"></select></label>
+<label>Manual decision<select id="decision"><option value="reset">Use algorithm decision</option><option value="keep">Keep this stop</option><option value="remove">Remove this stop</option></select></label>
+<label>Note (optional)<textarea id="note" maxlength="1000" placeholder="Why change this stop?"></textarea></label>
+<p id="warning"></p><div class="actions"><button id="cancel">Cancel</button><button id="apply" class="primary">Apply decision</button></div></dialog>
+<script type="module" src="studio.js?v=express3"></script></html>

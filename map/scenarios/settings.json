@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "algorithm": "sherman-express-3",
+  "dataset": "cta-weekday-2025-rail-2026-v1",
+  "fields": {
+    "local-min": {
+      "label": "Local trigger",
+      "unit": "ft",
+      "default": 660,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "local-max": {
+      "label": "Local maximum gap",
+      "unit": "ft",
+      "default": 1500,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "rapid-min": {
+      "label": "Express trigger",
+      "unit": "ft",
+      "default": 1056,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "rapid-max": {
+      "label": "Express maximum gap",
+      "unit": "ft",
+      "default": 1760,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "local-barrier-ft": {
+      "label": "Local existing gap threshold",
+      "unit": "ft",
+      "default": 1500,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "rapid-barrier-ft": {
+      "label": "Express existing gap threshold",
+      "unit": "ft",
+      "default": 1760,
+      "min": 1,
+      "max": 52800,
+      "group": "Spacing"
+    },
+    "tolerance": {
+      "label": "Trigger tolerance",
+      "unit": "%",
+      "default": 5,
+      "min": 0,
+      "max": 100,
+      "group": "Spacing"
+    },
+    "asym-ft": {
+      "label": "One-sided exception",
+      "unit": "ft",
+      "default": 400,
+      "min": 0,
+      "max": 5280,
+      "group": "Spacing"
+    },
+    "protect-pct": {
+      "label": "Protect top",
+      "unit": "%",
+      "default": 15,
+      "min": 0,
+      "max": 100,
+      "group": "Ridership"
+    },
+    "min-protect-riders": {
+      "label": "Protection minimum",
+      "unit": "daily",
+      "default": 10,
+      "min": 0,
+      "max": 100000,
+      "group": "Ridership"
+    },
+    "neighbor-logic-pct": {
+      "label": "Compare through top",
+      "unit": "%",
+      "default": 50,
+      "min": 0,
+      "max": 100,
+      "group": "Ridership"
+    },
+    "ratio": {
+      "label": "Neighbor multiplier",
+      "unit": "\u00d7",
+      "default": 1,
+      "min": 0,
+      "max": 10,
+      "group": "Ridership"
+    },
+    "low-volume": {
+      "label": "Automatic pass below",
+      "unit": "daily",
+      "default": 0,
+      "min": 0,
+      "max": 100000,
+      "group": "Ridership"
+    },
+    "transfer-radius": {
+      "label": "Bus transfers",
+      "unit": "m",
+      "default": 75,
+      "min": 0,
+      "max": 1000,
+      "group": "Connections"
+    },
+    "rail-radius-m": {
+      "label": "CTA and Metra stations",
+      "unit": "m",
+      "default": 175,
+      "min": 0,
+      "max": 1000,
+      "group": "Connections"
+    },
+    "max-dist": {
+      "label": "Pairing distance",
+      "unit": "m",
+      "default": 100,
+      "min": 0,
+      "max": 1000,
+      "group": "Connections"
+    },
+    "barrier-max-ft": {
+      "label": "Maximum eligible barrier gap",
+      "unit": "ft",
+      "default": 5280,
+      "min": 0,
+      "max": 52800,
+      "group": "Spacing",
+      "toggle": false
+    },
+    "protect-express": {
+      "label": "Protect express endpoints",
+      "unit": "",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "group": "Spacing",
+      "toggle": true
+    },
+    "express-barriers": {
+      "label": "Allow express barrier exceptions",
+      "unit": "",
+      "default": 1,
+      "min": 0,
+      "max": 1,
+      "group": "Spacing",
+      "toggle": true
+    }
+  },
+  "fixed": {
+    "rapid-routes": [
+      "X*",
+      "J14"
+    ],
+    "beam-width": 12,
+    "sensitivity": [
+      0,
+      5
+    ],
+    "review-pct": 30
+  }
+}

@@ -31,7 +31,21 @@ Order stops by direction and SORTORDER. Accumulate straight-line distances betwe
 | Local | 660 ft | 693 ft | 1,500 ft |
 | Rapid (X* and J14 by default) | 1,056 ft | 1,108.8 ft | 1,760 ft |
 
-One member at or inside the trigger qualifies the group for the spacing test. When only some members trigger, every resulting gap must fit its cap. When all members trigger, the existing exception for a member directly adjacent to an original over-limit gap still applies. Review those gaps for barriers. Tolerance never increases the cap. The separate asymmetric rule may remove one side near a protected same-direction neighbor within 400 ft, subject to eligibility, gap and interlining checks.
+One member at or inside the trigger qualifies the group for the spacing test. When only some members trigger, every resulting gap must fit its cap. When all members trigger, the existing exception for a member directly adjacent to a flagged original gap still applies. Review those gaps for barriers. Tolerance never increases the cap. The separate asymmetric rule may remove one side near a protected same-direction neighbor within 400 ft, subject to eligibility, gap and interlining checks.
+
+### Express endpoints
+
+Protect both ends of scheduled nonstop spans over one mile on GTFS Express routes and J14. See [feed selection, limitations and settings](GTFS_ARCHIVE.md).
+
+### Original barrier gaps
+
+The original gap threshold is independent of the maximum allowed gap after removal. Before optimization, flag consecutive original stop pairs in each direction whose distance is strictly greater than the threshold and no greater than the configured ceiling (5,280 ft by default). Defaults are 1,500 ft for local routes and 1,760 ft for express routes. Distance is a proxy for a potential barrier. It does not establish that a physical obstacle exists.
+
+Only a surviving exact original pair can supply the spacing exception. If either endpoint is removed, the replacement pair is ineligible forever within that run. A different, still-intact original gap can independently qualify. The optimizer recomputes current spacing and nearest surviving stops as usual. It never reclassifies enlarged gaps or uses a manual removal to create a barrier. Original ridership, transfer protections and the group trigger rules remain unchanged.
+
+For example, with three consecutive 800 ft gaps, a 1,500 ft threshold and a 2,000 ft cap, removing one interior stop can produce a 1,600 ft gap. That gap is new. Removing the second interior stop would leave 2,400 ft and fails the cap. At Damen & 17th, the original northbound gap to 14th was already 1,747 ft. It can qualify even when the maximum is 2,000 ft.
+
+The Remaining Gaps workbook reports whether a final span contains a flagged original gap. This is an audit field only. It grants no exception to future removals. ORIGINAL_OVER_CAP identifies an unchanged original gap over the cap that did not qualify as a barrier. Manual overrides can violate spacing and are reviewed separately.
 
 At Foster & Paulina, southbound meets the trigger at 597.8 ft and northbound is outside at 732.5 ft. Both gaps fit, so the pair can be removed. At Damen & Potomac, northbound triggers but southbound would leave 1,531.4 ft. Both stops remain.
 

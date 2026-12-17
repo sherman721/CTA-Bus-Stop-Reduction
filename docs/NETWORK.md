@@ -23,12 +23,12 @@ The parent checkboxes select or clear their children. A dash means only some chi
 
 | Summary | Sherman | Hunder |
 | --- | ---: | ---: |
-| All Retained Stops | 7,191 | 6,049 |
-| ↳ Kept | 3,767 | 6,049 |
-| ↳ Protected | 3,424 | Unavailable |
-| All Affected Stops | 3,564 | 4,407 |
-| ↳ Fully Removed | 3,269 | 4,272 |
-| ↳ Reduced Service | 295 | 135 |
+| All Retained Stops | 7,221 | 6,049 |
+| ↳ Kept | 3,792 | 6,049 |
+| ↳ Protected | 3,429 | Unavailable |
+| All Affected Stops | 3,534 | 4,407 |
+| ↳ Fully Removed | 3,201 | 4,272 |
+| ↳ Reduced Service | 333 | 135 |
 | Needs Review | 0 | 49 |
 | Unique stop IDs | 10,755 | 10,505 |
 
@@ -42,7 +42,7 @@ Expand **Original Hunder layers** to reproduce the original views. They contain 
 
 ### Sherman and CTA inventories
 
-Of the 7,191 retained IDs, 3,424 have at least one protected decision and appear blue. The other 3,767 are green. The workbook has 14,639 route-direction rows, including 4,265 removals. Route 50 has 171 rows and 169 unique IDs because each terminal occurs twice.
+Of the 7,221 retained IDs, 3,429 have at least one protected decision and appear blue. The other 3,792 are green. The workbook has 14,639 route-direction rows, including 4,197 removals. Route 50 has 171 rows and 169 unique IDs because each terminal occurs twice.
 
 Hunder retains the original 243 layer labels and order. Sherman borrows those route names and uses supplemental labels for [10](https://www.transitchicago.com/assets/1/6/bus-tt_10.pdf) and [130](https://www.transitchicago.com/bus/130/). The CTA section uses the permanent Damen inventory and configured removal IDs. It contains 159 retained and 12 removed records. Walking impacts stay in the analysis outputs for future use.
 

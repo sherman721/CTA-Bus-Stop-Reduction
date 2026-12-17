@@ -1,0 +1,19 @@
+{
+  "snapshot": "2026-12-14",
+  "feeds": {
+    "cta": {
+      "source": "https://www.transitchicago.com/downloads/sch_data/google_transit.zip",
+      "archive": {
+        "bytes": 51360701,
+        "sha256": "ddbf306e6a57e419437fe01c4e865372f031c0a9626b93214b418457c21b72b4"
+      }
+    },
+    "metra": {
+      "source": "https://schedules.metrarail.com/gtfs/schedule.zip",
+      "archive": {
+        "bytes": 424268,
+        "sha256": "0a5de21294b4a2d786f1106086e5deedd2bf1f485bde197fc6e710c35ec4f8d1"
+      }
+    }
+  }
+}

@@ -40,6 +40,7 @@ Usage
 Requires: pandas, numpy, openpyxl
 """
 import argparse
+import json
 import fnmatch
 import re
 from collections import defaultdict
@@ -169,15 +170,18 @@ class RouteModel:
                 self.pos[i] = (d, k)
                 self.cum[i] = float(cum[k])
 
-        # Adjacent gaps that exceed the nominal maximum in the ORIGINAL network.
+        # Tag original same-direction stop pairs once. A merged gap never acquires a tag.
+        self.barrier_ft = args.rapid_barrier_ft if rtype == "Rapid" else args.local_barrier_ft
         # These commonly reflect barriers (river, expressway, rail yard, etc.).
         # A candidate stop at either end should be evaluated using its other side,
         # rather than being rejected because this pre-existing gap is already long.
-        self.original_over_limit_edges = set()
+        ceiling = getattr(args,"barrier_max_ft",5280)
+        allow = route not in getattr(args,"express_routes",set()) or getattr(args,"express_barriers",1)
+        self.original_barrier_edges = set()
         for d, ids in self.seq.items():
             for x, y in zip(ids[:-1], ids[1:]):
-                if self.cum[y] - self.cum[x] > self.max_m:
-                    self.original_over_limit_edges.add((x, y))
+                if allow and self.barrier_ft * FT_M + 1e-8 < self.cum[y] - self.cum[x] <= ceiling * FT_M + 1e-8:
+                    self.original_barrier_edges.add((x, y))
 
         # ---- protection ---------------------------------------------------- #
         self.total0 = {L: sum(self.base[i] for i in m) for L, m in self.locs.items()}
@@ -192,6 +196,8 @@ class RouteModel:
                 r.append("NO_SORTORDER")
             if any(i in self.pos and self.pos[i][1] in (0, len(self.seq[self.pos[i][0]]) - 1) for i in m):
                 r.append("TERMINAL")
+            if any((route,stops.at[i,"DIRECTION"],_norm_id(stops.at[i,"CTASTOPID"])) in getattr(args,"express_endpoints",set()) for i in m):
+                r.append("EXPRESS_ENDPOINT")
             self.rail[L] = "; ".join(x for i in m for x in getattr(args, "rail_matches", {}).get(i, []))
             if self.rail[L] or any(RAIL_RE.search(f"{stops.at[i, 'STREET']} {stops.at[i, 'CROSS_ST']}".upper()) for i in m):
                 r.append("RAIL")
@@ -297,8 +303,8 @@ class RouteModel:
                     return None
                 gp, gn = cum[i] - cum[p], cum[n] - cum[i]
                 preexisting_barrier_gap = (
-                    (p, i) in self.original_over_limit_edges
-                    or (i, n) in self.original_over_limit_edges
+                    (p, i) in self.original_barrier_edges
+                    or (i, n) in self.original_barrier_edges
                 )
                 within_cap = within_cap and gp + gn <= cap
                 if gp + gn > cap and not preexisting_barrier_gap:
@@ -397,8 +403,8 @@ class RouteModel:
                     continue
                 gp, gn = cum[i] - cum[p], cum[n] - cum[i]
                 preexisting_barrier_gap = (
-                    (p, i) in self.original_over_limit_edges
-                    or (i, n) in self.original_over_limit_edges
+                    (p, i) in self.original_barrier_edges
+                    or (i, n) in self.original_barrier_edges
                 )
                 within_cap = within_cap and gp + gn <= cap
                 if gp + gn > cap and not preexisting_barrier_gap:
@@ -595,8 +601,8 @@ class OptimizedRouteModel(RouteModel):
                     if p is None or n is None:
                         return None
                     gp, gn = cum[i] - cum[p], cum[n] - cum[i]
-                    barrier = ((p, i) in self.original_over_limit_edges or
-                               (i, n) in self.original_over_limit_edges)
+                    barrier = ((p, i) in self.original_barrier_edges or
+                               (i, n) in self.original_barrier_edges)
                     within_cap = within_cap and gp + gn <= cap
                     if gp + gn > cap and not barrier:
                         merged = False
@@ -647,8 +653,8 @@ class OptimizedRouteModel(RouteModel):
                         if p is None or n is None:
                             continue
                         gp, gn = cum[i] - cum[p], cum[n] - cum[i]
-                        barrier = ((p, i) in self.original_over_limit_edges or
-                                   (i, n) in self.original_over_limit_edges)
+                        barrier = ((p, i) in self.original_barrier_edges or
+                                   (i, n) in self.original_barrier_edges)
                         near, gap = (p, gp) if gp <= gn else (n, gn)
                         if (gp + gn <= cap or barrier) and gap <= asym_m:
                             if static_eligibility[L][0] and self.protect[loc_of[near]] and can_remove(st, [i]):
@@ -755,8 +761,8 @@ class OptimizedRouteModel(RouteModel):
                     merged = False
                     continue
                 gp, gn = cum[i] - cum[p], cum[n] - cum[i]
-                barrier = ((p, i) in self.original_over_limit_edges or
-                           (i, n) in self.original_over_limit_edges)
+                barrier = ((p, i) in self.original_barrier_edges or
+                           (i, n) in self.original_barrier_edges)
                 if gp + gn > cap and not barrier:
                     merged = False
                 within_cap = within_cap and gp + gn <= cap
@@ -1058,12 +1064,12 @@ def process(by_dir, pairs, args, tols, primary_tol, rapid_patterns, manual, sel_
                 between = m.pos[y][1] - m.pos[x][1] - 1
                 has_original_barrier_gap = any(
                     m.pos[a][0] == d and m.pos[x][1] <= m.pos[a][1] < m.pos[b][1] <= m.pos[y][1]
-                    for a, b in m.original_over_limit_edges
+                    for a, b in m.original_barrier_edges
                 )
                 if gap > cap_p and has_original_barrier_gap:
                     flag = "PRE_EXISTING_BARRIER_GAP"
                 elif gap > cap_p:
-                    flag = "OVER_LIMIT"
+                    flag = "ORIGINAL_OVER_CAP" if between == 0 else "OVER_LIMIT"
                 elif gap > m.max_m:
                     flag = "OVER_MAX"
                 elif gap < m.min_m:
@@ -1081,6 +1087,8 @@ def process(by_dir, pairs, args, tols, primary_tol, rapid_patterns, manual, sel_
                     "CAUSED_BY_REMOVALS": "Yes" if between > 0 else "No",
                     "FLAG": flag,
                     "LIMIT_FT": cap_p / FT_M,
+                    "ORIGINAL_GAP_THRESHOLD_FT": m.barrier_ft,
+                    "CONTAINS_ORIGINAL_BARRIER": "Yes" if has_original_barrier_gap else "No",
                 })
         gap_rows += route_gaps
 
@@ -1254,7 +1262,18 @@ def main():
                     help="merge moved stops even if their street/cross-street names differ")
     ap.add_argument('--workers', type=int, default=1)
     ap.add_argument("--rail-radius-m", type=float, default=175)
+    ap.add_argument("--local-barrier-ft",type=float,default=1500,help="Original local gap threshold in feet, before any removals")
+    ap.add_argument("--rapid-barrier-ft",type=float,default=1760,help="Original express gap threshold in feet, before any removals")
+    ap.add_argument("--barrier-max-ft",type=float,default=5280)
+    ap.add_argument("--protect-express",type=int,choices=[0,1],default=1)
+    ap.add_argument("--express-barriers",type=int,choices=[0,1],default=1)
     args = ap.parse_args()
+    if not 0<=args.barrier_max_ft<=52800: ap.error("Maximum original gap must be 0 to 52800 ft")
+    express=json.loads((Path(__file__).resolve().parents[1]/"map/scenarios/express.json").read_text())
+    args.express_routes=set(express["routes"])
+    args.express_endpoints={(e["route"],e["direction"],e[k]) for e in express["edges"] for k in ("start","end")} if args.protect_express else set()
+    if not all(1<=v<=52800 for v in (args.local_barrier_ft,args.rapid_barrier_ft)):
+        ap.error("Original gap thresholds must be between 1 and 52800 feet")
 
     raw = load_raw(args.input)
     by_dir, n_picks, data_warnings = average_by_stop(
@@ -1328,9 +1347,10 @@ def main():
         f"Local neighbor-ridership logic applies only to the upper {args.neighbor_logic_pct:g}% of route locations "
         f"(excluding protected locations); the bottom {100 - args.neighbor_logic_pct:g}% automatically pass the "
         f"ridership test but must still meet the spacing tests.",
+        f"Maximum original gap eligible for a barrier exception: {args.barrier_max_ft:g} ft. Express barrier eligibility: {bool(args.express_barriers)}. GTFS express endpoint protection: {bool(args.protect_express)}.",
         f"One member suffices for a grouped trigger if every resulting gap fits the cap. Existing barrier exceptions require all members to trigger. Removal tests: nearest neighbor <= min spacing x (1+tol); merged gap <= fixed maximum spacing (no tolerance), "
-        f"except where a candidate is adjacent to an ORIGINAL gap already above the maximum (treated as a likely "
-        f"barrier gap); for locations subject to neighbor logic, total <= {args.ratio:g} x higher neighbor total "
+        f"except where a candidate is adjacent to an ORIGINAL gap above its independent threshold ({args.local_barrier_ft:g} ft local, {args.rapid_barrier_ft:g} ft express). Merged gaps cannot qualify. This is a possible "
+        f"barrier gap. For locations subject to neighbor logic, total <= {args.ratio:g} x higher neighbor total "
         f"(or < {args.low_volume:g} riders). Bottom-ranked locations automatically pass the ridership test. "
         f"Combination optimizer: beam width {args.beam_width}; maximizes whole-location removals, then minimizes passenger-weighted added walk and removed ridership. Ridership eligibility uses immutable original CTA averages and original adjacent locations; no absorbed riders are used in eligibility.",
         f"Directional exceptions: one side of a pair removable if a protected same-direction stop is within {args.asym_ft:g} ft.",
@@ -1338,10 +1358,10 @@ def main():
         "Row colors in All Locations / Review Queue: soft red = removed; orange = one side of a pair removed; yellow = kept "
         "but flips under a different tolerance (BORDERLINE).",
         "Remaining Gaps sheet: distance along the route between each pair of consecutive KEPT stops, per direction. "
-        "FLAG = OVER_LIMIT (beyond the fixed maximum spacing), PRE_EXISTING_BARRIER_GAP, "
+        "ORIGINAL_OVER_CAP marks an unchanged gap above the cap without a barrier tag. FLAG = OVER_LIMIT (beyond the fixed maximum spacing), PRE_EXISTING_BARRIER_GAP, "
         "OVER_MAX, UNDER_MIN, or OK. PRE_EXISTING_BARRIER_GAP is yellow and identifies a remaining "
-        "over-limit gap containing an original over-limit edge (likely a river, expressway, or rail yard). "
-        "Original over-limit gaps are exempted from blocking a nearby stop removal; the candidate is still "
+        "gap above the cap that contains an originally flagged span. This is a distance proxy only. "
+        "Only the original adjacent pair can confer the exception. The candidate is still "
         "evaluated against its other side and the ridership test. Orange OVER_LIMIT gaps are attributable to removals.",
         "KEPT_HIGHER_THAN_BOTH_ORIGINAL_NEIGHBORS means the location is in the upper-middle ridership band "
         "and did not meet the local comparison against its higher-ridership adjacent neighbor; it does NOT mean "

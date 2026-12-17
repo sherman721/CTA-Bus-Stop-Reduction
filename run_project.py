@@ -22,22 +22,24 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def optimize(cfg, route):
-    OUT.mkdir(parents=True, exist_ok=True)
+def optimize(cfg, route, destination=OUT):
+    from scenarios import DEFAULTS, options as scenario_options
+    parameters = {**scenario_options(DEFAULTS), **cfg["optimizer"]}
+    destination.mkdir(parents=True, exist_ok=True)
     options = [] if route == 'all' else ['--routes', route]
     if route == 'all' and 'workers' not in cfg['optimizer']:
         options.extend(['--workers', 4])
-    for key, value in cfg['optimizer'].items():
+    for key, value in parameters.items():
         if isinstance(value, bool):
             if value:
                 options.append('--' + key)
         else:
             options.extend(['--' + key, *(value if isinstance(value, list) else [value])])
-    with TemporaryDirectory(dir=OUT) as tmp:
+    with TemporaryDirectory(dir=destination) as tmp:
         book = Path(tmp) / f'route{route}.xlsx'
         run('consolidation/cta_stop_optimization.py', ROOT / cfg['ridership'], '-o', book, *options)
         for file in Path(tmp).iterdir():
-            file.replace(OUT / file.name)
+            file.replace(destination / file.name)
 
 
 def signature(cfg, book, scope):
@@ -88,20 +90,43 @@ def main():
     target.add_argument('--route')
     target.add_argument('--all-routes',action='store_true')
     p.add_argument('--stage',choices=['all','optimize','analysis','map','gtfs'])
-    p.add_argument('--feed',type=Path,help='Extracted full GTFS directory for the gtfs stage')
+    p.add_argument('--feed',type=Path,help='GTFS directory or ZIP. Defaults to the pinned CTA archive')
     p.add_argument('--no-cta',action='store_true')
     p.add_argument('--scope',choices=['permanent','scheduled'],default='permanent')
     p.add_argument('--cost-inputs',type=Path)
+    p.add_argument('--scenario',type=Path,help='Run a scenario JSON in a separate output folder')
+    p.add_argument('--new-scenario',type=Path,help='Save a reusable Sherman default scenario')
     a = p.parse_args()
     cfg = json.loads((ROOT/'config.json').read_text())
     route = 'all' if a.all_routes else (a.route or cfg['route']).upper()
     if not re.fullmatch('[A-Za-z0-9_-]+',route):
         p.error('Invalid route identifier')
+    if a.scenario or a.new_scenario:
+        import scenarios
+        if a.stage or a.feed or a.no_cta or a.cost_inputs or (a.scenario and (a.new_scenario or a.route or a.all_routes)):
+            p.error('Scenario files specify their own scope. Use --scenario FILE alone.')
+        if a.scenario:
+            scenarios.run_scenario(a.scenario,cfg,optimize)
+        else:
+            s=scenarios.new(route)
+            scenarios.validate(s)
+            with a.new_scenario.open('x') as stream:
+                json.dump(s,stream,indent=2)
+        return
     stage = a.stage or ('all' if route in ('50','all') else 'optimize')
     if stage == 'gtfs':
-        if not a.feed or a.all_routes:
-            p.error('Specify --feed and one route')
-        run('tools/filter_gtfs_route.py',a.feed.resolve(),'--routes',route,'-o',ROOT/f'data/gtfs/filtered_{route}')
+        if a.all_routes:
+            p.error('Specify one route for GTFS extraction')
+        from zipfile import ZipFile
+        from tools.gtfs_archive import verify
+        feed=a.feed.resolve() if a.feed else verify()/'cta.zip'
+        with TemporaryDirectory() as temp:
+            if feed.is_file():
+                with ZipFile(feed) as z:
+                    for name in ('routes','trips','stops','calendar','calendar_dates','frequencies','stop_times','shapes'):
+                        if name+'.txt' in z.namelist():z.extract(name+'.txt',temp)
+                feed=Path(temp)
+            run('tools/filter_gtfs_route.py',feed,'--routes',route,'-o',ROOT/f'data/gtfs/filtered_{route}')
         return
     if a.all_routes and stage=='analysis':
         p.error('Network analysis needs route-specific GTFS profiles.')

@@ -22,6 +22,7 @@ function(el, x, data) {
     title.setAttribute('aria-expanded',String(!body.hidden));
   };
 
+  const studio=make(body,'a','Plan a scenario  ↗'); studio.href='scenarios/'; studio.target='_blank'; studio.rel='noopener'; studio.className='cta-studio';
   function section(name, n) {
     const group = make(body,'details');
     const head = make(group,'summary',name);
